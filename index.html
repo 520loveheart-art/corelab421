@@ -75,6 +75,10 @@ mark{background:#f3dd8a;color:#000;border-radius:2px}
 .top.up{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){.top{transition:none}}
 .tmr{font-variant-numeric:tabular-nums;color:var(--acc);font-size:15px}.tmr.low{color:var(--ng)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.dbox{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:420px;display:grid;gap:10px}
+.dbox h3{margin:0;font-size:18px}.dbox p{margin:0 0 6px;color:var(--mute)}
+@media(min-width:600px){.dlg{align-items:center}}
 </style>
 </head>
 <body>
@@ -218,7 +222,19 @@ function pick(oi){
 function record(id,ok,c){const r=Object.assign({r:0,w:0,last:0},S.st[id]);ok?r.r++:r.w++;r.last=ok?1:0;r.c=c===undefined?-1:c;r.t=Date.now();S.st[id]=r;save()}
 function toggleStar(id){S.star[id]?delete S.star[id]:S.star[id]=1;save();render()}
 function go(k){sess.i=k;render()}
-function quit(){if(sess.exam&&!sess.done&&Object.keys(sess.ans).length){submitExam();return}finish()}
+function quit(){
+  if(sess.done){home();return}
+  const s=sess,n=Object.keys(s.ans).length,left=s.ids.length-n;
+  const main=s.exam?`<button class="btn" onclick="closeDlg();submitExam()">交卷看成績</button>`:(n?`<button class="btn" onclick="closeDlg();finish()">結束並看這次結果</button>`:'');
+  const d=document.createElement('div');d.className='dlg';d.id='dlg';
+  d.innerHTML=`<div class="dbox" role="dialog" aria-modal="true"><h3>確定要離開嗎？</h3>
+    <p>${s.exam?`已作答 ${n} 題，還有 ${left} 題沒做${s.end?'，計時不會暫停':''}。`:`這一輪已作答 ${n} 題，還剩 ${left} 題。`}</p>
+    <button class="btn pri" onclick="closeDlg()">繼續作答</button>
+    <button class="btn" onclick="closeDlg();sess=null;home()">先離開，之後從首頁繼續</button>
+    ${main}</div>`;
+  d.onclick=e=>{if(e.target===d)closeDlg()};document.body.appendChild(d);
+}
+function closeDlg(){const d=document.getElementById('dlg');if(d)d.remove()}
 function submitExam(){const s=sess;if(s.done)return;s.subAt=Date.now();s.ids.forEach(id=>{if(s.ans[id]!==undefined)record(id,s.ans[id]===byId[id].a,s.ans[id]);else record(id,false,-1)});s.done=true;result()}
 function fmtLeft(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return `${m}:${String(s).padStart(2,'0')}`}
 setInterval(()=>{if(!sess||!sess.end||sess.done)return;const left=sess.end-Date.now();const e=document.getElementById('tmr');
